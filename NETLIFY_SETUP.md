@@ -27,7 +27,7 @@ Netlify should auto-detect the settings from `netlify.toml`, but verify:
 
 **Build settings:**
 - **Branch to deploy:** `main`
-- **Build command:** `pip install -r requirements-docs.txt && mkdocs build`
+- **Build command:** `pip install -r requirements-docs.txt && mkdocs build --strict`
 - **Publish directory:** `site`
 - **Python version:** `3.11` (set in netlify.toml)
 
@@ -66,7 +66,7 @@ The build is configured in `netlify.toml`:
 
 ```toml
 [build]
-  command = "pip install -r requirements-docs.txt && mkdocs build"
+  command = "pip install -r requirements-docs.txt && mkdocs build --strict"
   publish = "site"
 
 [build.environment]
@@ -76,10 +76,9 @@ The build is configured in `netlify.toml`:
 ### What Happens During Build:
 
 1. **Install dependencies:**
-   - mkdocs >= 1.5
-   - mkdocs-material >= 9.0
+   - mkdocs >= 1.6, < 2
+   - mkdocs-material >= 9.5, < 10
    - pymdown-extensions >= 10.0
-   - mkdocs-mermaid2-plugin >= 1.0
 
 2. **Build documentation:**
    - Processes all markdown files in `docs/`
@@ -130,7 +129,7 @@ Configured in `netlify.toml`:
 
 ### Test the Site:
 
-1. Visit the deployed URL (e.g., `https://obsidian-ai-pm.netlify.app`)
+1. Visit the deployed URL (e.g., `https://pmi.ostanlabs.ai`)
 2. Verify:
    - All pages load correctly
    - Mermaid diagrams render
@@ -164,7 +163,7 @@ Configured in `netlify.toml`:
 
 ### Mermaid Diagrams Not Rendering
 
-1. Verify `mkdocs-mermaid2-plugin` is installed
+1. Check that the `pymdownx.superfences` mermaid fence is configured in `mkdocs.yml`
 2. Check diagram syntax is valid
 3. Look for JavaScript errors in browser console
 

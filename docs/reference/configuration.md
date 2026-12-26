@@ -1,126 +1,198 @@
 # Configuration
 
-Configuration options for the MCP server and the Canvas Project Manager plugin.
+Look up how to configure the MCP server, the files it keeps, and the settings of the Obsidian plugin.
 
----
+## Client configuration
 
-## MCP Server Configuration
+The server runs over stdio and needs Node 22 or later.
 
-The MCP server is the bundled `bin/mcp-server.mjs` from the plugin repository. It uses **stdio** transport and requires a single environment variable: `VAULT_PATH`.
+=== "Claude Code"
 
-### Claude Code
+    ```bash
+    claude mcp add obsidian-mcp \
+      -e VAULT_PATH="/Users/you/Obsidian/my-project" \
+      -- npx -y @ostanlabs/canvas-project-manager
+    ```
 
-```bash
-claude mcp add obsidian-mcp \
-  --env VAULT_PATH=/path/to/your/vault \
-  -- node /path/to/obsidian_plugin/bin/mcp-server.mjs
-```
+=== "Claude Desktop, Cursor"
 
-### Claude Desktop / generic MCP client
+    Add this to the client's MCP configuration file:
+
+    ```json
+    {
+      "mcpServers": {
+        "obsidian-mcp": {
+          "command": "npx",
+          "args": ["-y", "@ostanlabs/canvas-project-manager"],
+          "env": { "VAULT_PATH": "/Users/you/Obsidian/my-project" }
+        }
+      }
+    }
+    ```
+
+See [Install](../start/install.md) for the full steps.
+
+## Environment variables
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `VAULT_PATH` | unset | Adds one vault without registering it. Its ID is the folder name in kebab case, such as `my-project`. Type folders are at the top level. |
+| `MCP_SKIP_DATAVIEW` | unset | Set to `1` to stop the server downloading and enabling the Dataview plugin. |
+| `OBSIDIAN_CONFIG_DIR` | `.obsidian` | Set it if your vault uses a renamed config folder. |
+| `XDG_CONFIG_HOME` | `~/.config` | Base folder for `ostanlabs/mcp.json`. |
+| `APPDATA` | set by Windows | Base folder for `ostanlabs\mcp.json` on Windows when `XDG_CONFIG_HOME` is unset. |
+| `DEBUG` | unset | Any value logs notes that could not be parsed to stderr. |
+
+If your MCP client shares workspace folders with servers (MCP roots), each of those folders is also added as a vault for that session. With more than one vault, most calls need `vault`. See [Multiple vaults](../guides/multiple-vaults.md).
+
+## mcp.json
+
+Registered vaults are stored in `~/.config/ostanlabs/mcp.json`. The server re-reads it on each call, so you do not need to restart it.
 
 ```json
 {
-  "mcpServers": {
-    "obsidian-mcp": {
-      "command": "node",
-      "args": ["/path/to/obsidian_plugin/bin/mcp-server.mjs"],
-      "env": {
-        "VAULT_PATH": "/path/to/your/vault"
-      }
+  "version": 1,
+  "allowedRoots": ["/Users/you/Obsidian"],
+  "vaults": [
+    {
+      "id": "my-project",
+      "name": "my-project",
+      "path": "/Users/you/Obsidian/my-project",
+      "entitiesFolder": "",
+      "archiveFolder": "archive",
+      "archiveLayout": "by-type",
+      "canvasFolder": "projects"
     }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `version` | yes | Must be `1`. |
+| `allowedRoots` | yes | Folders under which vaults and workspaces may be added. Empty allows nothing. |
+| `vaults` | yes | List of registered vaults; may be empty. |
+| `vaults[].id` | yes | Unique ID used as `vault` in tool calls. |
+| `vaults[].path` | yes | Vault folder. |
+| `vaults[].name` | no | Display name; defaults to the ID. |
+| `vaults[].entitiesFolder` | no | Parent of the type folders. Default `""` (top level). |
+| `vaults[].archiveFolder` | no | Default `archive`. |
+| `vaults[].archiveLayout` | no | `by-type` (default) or `quarterly`. Recorded from the detected layout; it does not change where this version archives. |
+| `vaults[].canvasFolder` | no | Default `projects`. |
+
+`allowedRoots` can only be changed by editing the file. No tool can widen it. The `ostanlabs` config folder itself, and any folder containing it, cannot be added.
+
+Before writing the file, the server saves the previous version as `mcp.json.bak`. It uses `mcp.json.lock` while writing. A file that is not valid stops tool calls with an error instead of being treated as empty.
+
+## Files in a vault
+
+| Path | Written when | Purpose |
+| --- | --- | --- |
+| `schema.json` | first use | Entity types, relationships and settings. |
+| `.mcp-applied-schema.json` | new vault from `add_vault`, or a schema change is applied | Baseline for `reconcile_vault`. |
+| `projects/Project.canvas` or `<name>.canvas` | first use, if missing | Default canvas. |
+| `workspaces.json` | new vault from `add_vault`, or workspace changes | External document folders. |
+| `.obsidian/plugins/canvas-project-manager/` | `VAULT_PATH` startup or new vault | The plugin, also added to `community-plugins.json`. An older copy is upgraded. |
+| `.obsidian/plugins/dataview/` | same, if online | Dataview. An installed copy is left as is. |
+| `.msrl/` | first semantic search | Search index. |
+
+Pass `installPlugin: false` to `add_vault` to skip the plugins for a new vault. The embedding model for search is stored outside the vault, in `~/.msrl/models/`.
+
+The plugin adds its own files when it loads: `snippets/canvas-project-manager.css` in the config folder and `canvas-entity-template.md` in the template folder.
+
+## schema.json settings
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `idPadding` | `3` | Minimum digits in new IDs. |
+| `filenamePattern` | `{title}` | File names for new entities. |
+| `filenameCase` | `preserve` | `preserve` or `snake`. |
+| `defaultCanvas` | `projects/Project.canvas` | Canvas the server creates if missing. Must end in `.canvas`. New `add_vault` vaults use `<name>.canvas`. |
+| `overlapPriorityOrder` | milestone, story, task, decision, document, feature | Which cards stay put when Reposition finds overlaps. |
+| `archiveLayout` | `by-type` | Recorded only. |
+
+To change the schema, see [Customize the schema](../guides/customize-schema.md). The plugin uses `schema.json` for positioning, but its reconcile, navigation and status handling follow the default schema.
+
+## workspaces.json
+
+A map from workspace name to folder, at the vault root:
+
+```json
+{
+  "handbook": {
+    "path": "/Users/you/Obsidian/handbook",
+    "description": "Team handbook"
   }
 }
 ```
 
-### Environment Variables
+`path` is required and `description` is optional. Manage it with the tools described in [External docs](../guides/workspaces.md).
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `VAULT_PATH` | ✅ | Absolute path to the Obsidian vault. The server refuses to start without it. |
-| `DEBUG` | ❌ | Set to enable verbose diagnostic logging. |
+## Plugin settings
 
----
-
-## `schema.json` — the Vault's Runtime Schema
-
-The active schema lives at **`<vault>/schema.json`** and is the single source of truth for both MCP validation and plugin canvas positioning.
-
-- **Bootstrapped automatically:** on the MCP server's first run against a vault, `schema.json` is written from the built-in default schema.
-- **Edited via tools:** use [`set_schema`](mcp-tools-complete.md#set_schema) (validated; invalid schemas are rejected and not saved) or the [`get_schema_designer`](mcp-tools-complete.md#get_schema_designer) HTML designer. Changes hot-reload without a restart.
-- **Fallback:** if `schema.json` is invalid, the server falls back to the default schema and surfaces the validation errors via [`get_schema`](mcp-tools-complete.md#get_schema).
-
-See [Entity Schemas](entity-schemas.md) for the default schema's contents.
-
----
-
-## Plugin Settings
-
-Configure in **Obsidian Settings → Canvas Project Manager**.
+Open **Settings → Community plugins → Canvas Project Manager**. Settings are stored per vault in the plugin's `data.json`.
 
 ### Basics
 
-| Setting | Description |
-|---------|-------------|
-| Notes base folder | Default folder where generated notes are saved |
-| Infer base folder from canvas location | Create notes in the same folder as the canvas file, ignoring the base folder |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Notes base folder | `Projects` | No effect on card conversion, which uses the type folders below. |
+| Infer base folder from canvas location | on | Same: no effect on card conversion. |
 
 ### Templates
 
-| Setting | Description |
-|---------|-------------|
-| Use template folder | Scan a folder for templates and choose from multiple options |
-| Template folder | Folder containing template files (shown when the toggle above is enabled) |
-| Regenerate default templates | Button — recreates the default template files (overwrites existing) |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Use template folder | off | Shows the next setting. The conversion dialog offers no template choice. |
+| Template folder | `Templates` | Where `canvas-entity-template.md` lives. |
+| Regenerate default templates | button | Overwrites the default template. |
 
-### ID Generation
+### ID generation, effort and display
 
-| Setting | Description |
-|---------|-------------|
-| ID zero-padding length | Number of digits for IDs (e.g., 3 for `001`) |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| ID zero-padding length | `3` | Used only by the fallback ID generator. New IDs normally follow the default schema. |
+| Effort options | Business, Infra, Engineering, Research | Choices in the conversion dialog and in a new Notion database. |
+| Default effort | `Engineering` | Preselected effort. |
+| Show ID on cards | on | Saved on converted cards; no visible effect in 2.0.2. |
+| Effort color map | Business:6, Infra:4, Engineering:3, Research:2 | Color of converted cards. Also used by Populate for notes with an `effort` field. |
+| In progress color | `1` (red) | Card color for plugin-created notes with `inProgress: true`. |
 
-### Effort Avenues
+Color numbers: 1 red, 2 orange, 3 yellow, 4 green, 5 cyan, 6 purple.
 
-| Setting | Description |
-|---------|-------------|
-| Effort options | One effort avenue per line |
-| Default effort | Effort avenue to pre-select |
+### Notion integration
 
-### Canvas Display
+Only **Enable Notion sync** shows until you turn it on. Read [Notion sync](../guides/notion-sync.md) before you do.
 
-| Setting | Description |
-|---------|-------------|
-| Show ID on cards | Include the item ID in card display |
-| Effort color map | One mapping per line: `effort:colorid` (Obsidian color index or hex) |
-| In progress color | Obsidian color index for "in progress" nodes (1=red, 2=orange, 3=yellow, 4=green, 5=cyan, 6=purple) |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Enable Notion sync | off | Turns the integration on. |
+| Integration token | empty | Notion internal integration token, stored in plain text. |
+| Parent page ID | empty | Page that will contain the database. |
+| Database name | `Obsidian Canvas Items` | Name of the database to create. |
+| Database ID | empty | Filled by initialization. |
+| Initialize Notion database | button | Creates the database. |
+| Sync on note creation | on | Pushes converted items. |
+| Sync on demand only | off | Stops automatic pushes and reading from Notion. |
+| Auto-sync on md file change | on | Pushes edits to plugin-created notes. |
 
-### Notion Integration
+### Entity navigator
 
-| Setting | Description |
-|---------|-------------|
-| Enable Notion sync | Master toggle for Notion syncing (reveals the settings below) |
-| Integration token | Notion internal integration token |
-| Parent page ID | Notion page ID where the database will be created |
-| Database name | Name for the Notion database |
-| Database ID | Notion database ID (filled after initialization) |
-| Initialize Notion database | Button — creates a new database in Notion with the required schema |
-| Sync on note creation | Automatically sync when a new note is created |
-| Sync on demand only | Disable automatic sync; only sync via manual command |
-| Auto-sync on md file change | Sync when a markdown file is modified (2s debounce) |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Show dataview warning | on | Notice at startup if Dataview is missing. |
+| Open behavior | New tabs | New tabs, Horizontal split or Vertical split. |
+| Milestones folder | `milestones` | Where converted notes of this type would go. |
+| Stories folder | `stories` | Same. |
+| Tasks folder | `tasks` | Where converted cards are saved. |
+| Decisions folder | `decisions` | Same as Milestones folder. |
+| Documents folder | `documents` | Same as Milestones folder. |
+| Features folder | `features` | Also limits the list in **Link to feature...**. |
 
-### Entity Navigator
-
-| Setting | Description |
-|---------|-------------|
-| Show dataview warning | Warn if the Dataview plugin is not installed |
-| Open behavior | How to open multiple related files: new tabs, horizontal split, or vertical split |
-| Milestones / Stories / Tasks / Decisions / Documents / Features folder | Folder path per entity type |
+Folder paths are relative to the Obsidian vault root. In a vault with types under `entities/`, add that prefix.
 
 ### Developer
 
-| Setting | Description |
-|---------|-------------|
-| Debug mode | Print verbose `console.debug`/`console.log` output to the developer console |
-
----
-
-See the [Installation Guide](../getting-started/installation.md) for setup details.
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Debug mode | off | Prints debug logs to the developer console. |

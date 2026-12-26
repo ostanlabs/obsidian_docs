@@ -1,29 +1,22 @@
-# =============================================================================
-# Obsidian AI Project Management Documentation - MkDocs Configuration
-# =============================================================================
-# Build: mkdocs build
-# Serve: mkdocs serve
-# =============================================================================
-
+# Build: mkdocs build --strict    Preview: mkdocs serve
 site_name: Obsidian AI Project Management
-site_description: Manage your projects by talking to AI, visualize them in Obsidian
-site_url: https://obsidian-ai-pm.netlify.app
+site_description: Manage projects by talking to your AI assistant and see them on an Obsidian canvas
+site_url: https://pmi.ostanlabs.ai/
 repo_url: https://github.com/ostanlabs/obsidian_plugin
 repo_name: ostanlabs/obsidian_plugin
 
-# -----------------------------------------------------------------------------
-# Theme Configuration
-# -----------------------------------------------------------------------------
 theme:
   name: material
   palette:
-    - scheme: default
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
       primary: deep purple
       accent: purple
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
-    - scheme: slate
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
       primary: deep purple
       accent: purple
       toggle:
@@ -31,8 +24,10 @@ theme:
         name: Switch to light mode
   features:
     - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
-    - navigation.expand
+    - navigation.indexes
+    - navigation.path
     - navigation.top
     - navigation.footer
     - navigation.tracking
@@ -40,28 +35,32 @@ theme:
     - search.highlight
     - search.share
     - content.code.copy
-    - content.code.annotate
     - content.tabs.link
+    - toc.follow
   icon:
     repo: fontawesome/brands/github
 
-# -----------------------------------------------------------------------------
-# Plugins
-# -----------------------------------------------------------------------------
 plugins:
   - search
-  - mermaid2
 
-# -----------------------------------------------------------------------------
-# Markdown Extensions
-# -----------------------------------------------------------------------------
+extra_css:
+  - stylesheets/extra.css
+
 markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
-      line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.keys
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
@@ -69,64 +68,59 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
-  - pymdownx.tasklist:
-      custom_checkbox: true
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
-  - admonition
-  - pymdownx.details
-  - attr_list
-  - md_in_html
-  - tables
-  - toc:
-      permalink: true
 
-# -----------------------------------------------------------------------------
-# Navigation
-# -----------------------------------------------------------------------------
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
 nav:
   - Home: index.md
-  - Getting Started:
-    - Quick Start: getting-started/quick-start.md
-    - Installation: getting-started/installation.md
-    - First Project: getting-started/first-project.md
-  - User Guide:
-    - Overview: user-guide/overview.md
-    - AI Workflows: user-guide/ai-workflows.md
-    - Visual Canvas: user-guide/visual-canvas.md
-    - Entity Management: user-guide/entity-management.md
-    - Relationships: user-guide/relationships.md
-    - Schema & Customization: user-guide/schema-and-customization.md
-    - Relationship Reconciliation: user-guide/relationship-reconciliation.md
-    - Entity Navigator: user-guide/entity-navigator.md
-    - Feature Coverage: user-guide/feature-coverage.md
-    - Workspace Management: user-guide/workspace-management.md
-    - Semantic Search: user-guide/semantic-search.md
-    - CSS Patterns: user-guide/css-patterns.md
-    - Archive Structure: user-guide/archive-structure.md
-    - Workstream Normalization: user-guide/workstream-normalization.md
-    - Best Practices: user-guide/best-practices.md
+  - Start:
+    - Install: start/install.md
+    - Quick start: start/quick-start.md
+    - How it works: start/concepts.md
+  - Guides:
+    - With your AI assistant:
+      - Working with your assistant: guides/working-with-ai.md
+      - Relationships: guides/relationships.md
+      - Search: guides/search.md
+      - Archiving: guides/archiving.md
+      - Multiple vaults: guides/multiple-vaults.md
+      - External docs (workspaces): guides/workspaces.md
+      - Customize the schema: guides/customize-schema.md
+    - In Obsidian:
+      - Project canvas: guides/canvas.md
+      - Navigate between entities: guides/navigation.md
+      - Feature coverage view: guides/feature-coverage.md
+      - Styling: guides/styling.md
+      - Notion sync: guides/notion-sync.md
   - Reference:
-    - Entity Schemas: reference/entity-schemas.md
-    - MCP Tools: reference/mcp-tools-complete.md
-    - Plugin Commands: reference/plugin-commands-complete.md
+    - MCP tools:
+      - reference/tools/index.md
+      - Entities: reference/tools/entities.md
+      - Search: reference/tools/search.md
+      - Analysis: reference/tools/analysis.md
+      - Maintenance: reference/tools/maintenance.md
+      - Documents and files: reference/tools/documents.md
+      - Schema: reference/tools/schema.md
+      - Vaults and workspaces: reference/tools/vaults.md
+    - Entity types: reference/entity-types.md
     - Configuration: reference/configuration.md
-  - Examples:
-    - Sample Vault: examples/sample-vault.md
-    - Common Workflows: examples/workflows.md
-  - FAQ: faq.md
+    - Plugin commands: reference/plugin-commands.md
+  - Help:
+    - Troubleshooting: help/troubleshooting.md
+    - Known limitations: help/known-limitations.md
+    - What's new: help/whats-new.md
 
-# -----------------------------------------------------------------------------
-# Extra
-# -----------------------------------------------------------------------------
 extra:
+  generator: false
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/ostanlabs/obsidian_plugin
     - icon: fontawesome/brands/npm
       link: https://www.npmjs.com/package/@ostanlabs/canvas-project-manager
-  generator: false
-  version:
-    provider: mike
-

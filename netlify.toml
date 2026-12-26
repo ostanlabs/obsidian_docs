@@ -5,17 +5,137 @@
 # =============================================================================
 
 [build]
-  command = "pip install -r requirements-docs.txt && mkdocs build"
+  command = "pip install -r requirements-docs.txt && mkdocs build --strict"
   publish = "site"
 
 [build.environment]
   PYTHON_VERSION = "3.11"
 
-# Handle SPA-style routing for MkDocs
+# Old page addresses (before the 2.0 docs restructure)
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+  from = "/getting-started/quick-start/*"
+  to = "/start/quick-start/"
+  status = 301
+
+[[redirects]]
+  from = "/getting-started/installation/*"
+  to = "/start/install/"
+  status = 301
+
+[[redirects]]
+  from = "/getting-started/first-project/*"
+  to = "/start/quick-start/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/overview/*"
+  to = "/start/concepts/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/ai-workflows/*"
+  to = "/guides/working-with-ai/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/visual-canvas/*"
+  to = "/guides/canvas/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/entity-management/*"
+  to = "/reference/entity-types/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/relationships/*"
+  to = "/guides/relationships/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/relationship-reconciliation/*"
+  to = "/guides/relationships/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/schema-and-customization/*"
+  to = "/guides/customize-schema/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/entity-navigator/*"
+  to = "/guides/navigation/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/feature-coverage/*"
+  to = "/guides/feature-coverage/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/workspace-management/*"
+  to = "/guides/workspaces/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/semantic-search/*"
+  to = "/guides/search/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/css-patterns/*"
+  to = "/guides/styling/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/archive-structure/*"
+  to = "/guides/archiving/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/workstream-normalization/*"
+  to = "/reference/entity-types/"
+  status = 301
+
+[[redirects]]
+  from = "/user-guide/best-practices/*"
+  to = "/guides/working-with-ai/"
+  status = 301
+
+[[redirects]]
+  from = "/reference/entity-schemas/*"
+  to = "/reference/entity-types/"
+  status = 301
+
+[[redirects]]
+  from = "/reference/mcp-tools-complete/*"
+  to = "/reference/tools/"
+  status = 301
+
+[[redirects]]
+  from = "/reference/mcp-tools/*"
+  to = "/reference/tools/"
+  status = 301
+
+[[redirects]]
+  from = "/reference/plugin-commands-complete/*"
+  to = "/reference/plugin-commands/"
+  status = 301
+
+[[redirects]]
+  from = "/examples/sample-vault/*"
+  to = "/start/quick-start/"
+  status = 301
+
+[[redirects]]
+  from = "/examples/workflows/*"
+  to = "/guides/working-with-ai/"
+  status = 301
+
+[[redirects]]
+  from = "/faq/*"
+  to = "/help/troubleshooting/"
+  status = 301
 
 # Security headers
 [[headers]]
